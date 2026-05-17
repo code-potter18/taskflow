@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router({ mergeParams: true });
-const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto')
 const { body, validationResult } = require('express-validator');
 const db = require('../db');
 const { authenticate, requireProjectMember, requireProjectAdmin } = require('../middleware/auth');
@@ -46,7 +46,7 @@ router.post('/', authenticate, requireProjectMember, [
   }
 
   const task = {
-    id: uuidv4(),
+    id: crypto.randomUUID()
     project_id: projectId,
     title,
     description: description || '',
