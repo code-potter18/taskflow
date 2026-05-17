@@ -1,0 +1,85 @@
+{
+  "users": [
+    {
+      "id": "1bd7217b-7a88-4bc7-be53-b909b5f77a52",
+      "name": "bharath",
+      "email": "bharathraja0002@gmail.com",
+      "password": "$2a$12$i2kYBtG9osQxIaf7DEHgrujZFC5C7w6lEMYZdqxJqb0UzT4fpTmja",
+      "avatar": "B",
+      "created_at": "2026-05-16T18:31:20.262Z"
+    },
+    {
+      "id": "05b2c2c4-d67c-459a-aaa9-7e837b0c69f7",
+      "name": "bharath",
+      "email": "vishnuraorm@gmail.com",
+      "password": "$2a$12$boxrea5MTkJrIqI9OfrpHOm0z2tIx/5iVlMNFCt7WNu9GCFLWIxp6",
+      "avatar": "B",
+      "created_at": "2026-05-17T04:52:48.324Z"
+    }
+  ],
+  "projects": [
+    {
+      "id": "628921e8-580d-42f3-892b-bfebdc7fad8e",
+      "name": "Website design",
+      "description": "something",
+      "color": "#6366f1",
+      "created_by": "1bd7217b-7a88-4bc7-be53-b909b5f77a52",
+      "created_at": "2026-05-16T18:31:39.920Z",
+      "updated_at": "2026-05-16T18:31:39.920Z"
+    },
+    {
+      "id": "29c0c86f-e0bd-4b28-ae6a-36cbe13aa660",
+      "name": "UI",
+      "description": "login logout",
+      "color": "#6366f1",
+      "created_by": "05b2c2c4-d67c-459a-aaa9-7e837b0c69f7",
+      "created_at": "2026-05-17T04:53:12.490Z",
+      "updated_at": "2026-05-17T04:53:12.490Z"
+    }
+  ],
+  "project_members": [
+    {
+      "id": "b9c6a690-6758-425c-8928-f4081d5476f5",
+      "project_id": "628921e8-580d-42f3-892b-bfebdc7fad8e",
+      "user_id": "1bd7217b-7a88-4bc7-be53-b909b5f77a52",
+      "role": "admin",
+      "joined_at": "2026-05-16T18:31:39.924Z"
+    },
+    {
+      "id": "df5877e4-dd54-4de7-aec3-4ca6b941cbc0",
+      "project_id": "29c0c86f-e0bd-4b28-ae6a-36cbe13aa660",
+      "user_id": "05b2c2c4-d67c-459a-aaa9-7e837b0c69f7",
+      "role": "admin",
+      "joined_at": "2026-05-17T04:53:12.491Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "ccb45115-4a8d-4294-81b9-e5419721999e",
+      "project_id": "628921e8-580d-42f3-892b-bfebdc7fad8e",
+      "title": "Php sign in login option",
+      "description": "sign login and connect database",
+      "priority": "medium",
+      "status": "in_progress",
+      "due_date": "2026-05-19T00:00:00.000Z",
+      "assigned_to": "1bd7217b-7a88-4bc7-be53-b909b5f77a52",
+      "created_by": "1bd7217b-7a88-4bc7-be53-b909b5f77a52",
+      "created_at": "2026-05-16T18:33:55.667Z",
+      "updated_at": "2026-05-16T18:34:17.287Z"
+    },
+    {
+      "id": "eb5637e9-7d67-4b00-a857-9ec0dce6774c",
+      "project_id": "29c0c86f-e0bd-4b28-ae6a-36cbe13aa660",
+      "title": "UI",
+      "description": "login completed logout pending",
+      "priority": "medium",
+      "status": "review",
+      "due_date": "2026-05-17T00:00:00.000Z",
+      "assigned_to": "05b2c2c4-d67c-459a-aaa9-7e837b0c69f7",
+      "created_by": "05b2c2c4-d67c-459a-aaa9-7e837b0c69f7",
+      "created_at": "2026-05-17T04:54:30.464Z",
+      "updated_at": "2026-05-17T04:54:43.584Z"
+    }
+  ],
+  "task_comments": []
+}

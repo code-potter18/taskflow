@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlow — Team Task Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f13;
+  --surface: #18181f;
+  --surface2: #1e1e28;
+  --surface3: #252532;
+  --border: #2a2a38;
+  --border2: #353545;
+  --text: #e8e8f0;
+  --text2: #9898b0;
+  --text3: #5a5a70;
+  --accent: #7c6bff;
+  --accent2: #9d8fff;
+  --accent-dim: rgba(124,107,255,0.12);
+  --green: #34d399;
+  --green-dim: rgba(52,211,153,0.12);
+  --amber: #fbbf24;
+  --amber-dim: rgba(251,191,36,0.12);
+  --red: #f87171;
+  --red-dim: rgba(248,113,113,0.12);
+  --blue: #60a5fa;
+  --blue-dim: rgba(96,165,250,0.12);
+  --purple: #a78bfa;
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --transition: 0.18s cubic-bezier(0.4,0,0.2,1);
+}
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+input, textarea, select, button { font-family: var(--font-body); }
+a { color: var(--accent); text-decoration: none; }
+button { cursor: pointer; border: none; outline: none; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── LAYOUT ── */
+#app { display: flex; min-height: 100vh; }
+#auth-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; background: var(--bg); position: relative; overflow: hidden; }
+#auth-screen::before { content:''; position:absolute; top:-200px; left:-200px; width:600px; height:600px; background: radial-gradient(circle, rgba(124,107,255,0.08) 0%, transparent 70%); pointer-events:none; }
+#auth-screen::after { content:''; position:absolute; bottom:-200px; right:-200px; width:500px; height:500px; background: radial-gradient(circle, rgba(52,211,153,0.05) 0%, transparent 70%); pointer-events:none; }
+
+/* ── SIDEBAR ── */
+#sidebar { width: 240px; min-height: 100vh; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; left: 0; top: 0; bottom: 0; z-index: 100; transition: transform var(--transition); }
+#main-content { margin-left: 240px; flex: 1; min-height: 100vh; }
+
+.sidebar-logo { padding: 24px 20px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+.sidebar-logo-icon { width: 32px; height: 32px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.sidebar-logo-text { font-family: var(--font-display); font-weight: 800; font-size: 18px; color: var(--text); letter-spacing: -0.5px; }
+
+.sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+.nav-section { padding: 0 12px; margin-bottom: 4px; }
+.nav-section-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text3); padding: 8px 8px 4px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius); cursor: pointer; color: var(--text2); font-size: 13.5px; font-weight: 400; transition: all var(--transition); margin-bottom: 2px; user-select: none; }
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--accent-dim); color: var(--accent2); font-weight: 500; }
+.nav-item .nav-icon { width: 18px; height: 18px; opacity: 0.7; flex-shrink: 0; }
+.nav-item.active .nav-icon { opacity: 1; }
+.nav-item .nav-badge { margin-left: auto; background: var(--red); color: white; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; }
+.nav-item .nav-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.sidebar-projects { padding: 0 12px; }
+.sidebar-projects-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 4px; }
+.sidebar-projects-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text3); }
+.sidebar-projects-add { width: 20px; height: 20px; border-radius: 4px; background: transparent; color: var(--text3); font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all var(--transition); cursor: pointer; border: none; }
+.sidebar-projects-add:hover { background: var(--surface2); color: var(--text); }
+
+.sidebar-user { padding: 16px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.user-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.user-info { flex: 1; min-width: 0; }
+.user-name { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-email { font-size: 11px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.logout-btn { width: 28px; height: 28px; border-radius: 6px; background: transparent; color: var(--text3); display: flex; align-items: center; justify-content: center; transition: all var(--transition); border: none; cursor: pointer; }
+.logout-btn:hover { background: var(--red-dim); color: var(--red); }
+
+/* ── PAGE HEADER ── */
+.page-header { padding: 32px 32px 0; }
+.page-title { font-family: var(--font-display); font-weight: 800; font-size: 26px; letter-spacing: -0.5px; margin-bottom: 4px; }
+.page-subtitle { color: var(--text2); font-size: 13px; }
+.page-actions { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+
+/* ── CARDS ── */
+.content-area { padding: 24px 32px 40px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; }
+.cards-grid { display: grid; gap: 16px; }
+
+/* ── STAT CARDS ── */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; position: relative; overflow: hidden; transition: border-color var(--transition); }
+.stat-card:hover { border-color: var(--border2); }
+.stat-card::before { content:''; position:absolute; top:0; right:0; width:80px; height:80px; border-radius: 50%; opacity: 0.06; }
+.stat-card.accent::before { background: var(--accent); }
+.stat-card.green::before { background: var(--green); }
+.stat-card.amber::before { background: var(--amber); }
+.stat-card.red::before { background: var(--red); }
+.stat-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); margin-bottom: 8px; }
+.stat-value { font-family: var(--font-display); font-size: 32px; font-weight: 800; line-height: 1; margin-bottom: 6px; }
+.stat-sub { font-size: 12px; color: var(--text2); }
+.stat-card.accent .stat-value { color: var(--accent2); }
+.stat-card.green .stat-value { color: var(--green); }
+.stat-card.amber .stat-value { color: var(--amber); }
+.stat-card.red .stat-value { color: var(--red); }
+
+/* ── BUTTONS ── */
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: var(--radius); font-size: 13px; font-weight: 500; transition: all var(--transition); border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: #6a59f0; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(124,107,255,0.3); }
+.btn-secondary { background: var(--surface2); color: var(--text); border-color: var(--border); }
+.btn-secondary:hover { background: var(--surface3); border-color: var(--border2); }
+.btn-ghost { background: transparent; color: var(--text2); border-color: transparent; }
+.btn-ghost:hover { background: var(--surface2); color: var(--text); }
+.btn-danger { background: var(--red-dim); color: var(--red); border-color: rgba(248,113,113,0.2); }
+.btn-danger:hover { background: var(--red); color: white; }
+.btn-sm { padding: 5px 11px; font-size: 12px; }
+.btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
+.btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+/* ── FORMS ── */
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; letter-spacing: 0.3px; }
+.form-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 12px; font-size: 13.5px; color: var(--text); transition: all var(--transition); outline: none; }
+.form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+.form-input::placeholder { color: var(--text3); }
+textarea.form-input { resize: vertical; min-height: 80px; }
+select.form-input { appearance: none; cursor: pointer; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-error { color: var(--red); font-size: 12px; margin-top: 4px; }
+
+/* ── AUTH ── */
+.auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 40px; width: 100%; max-width: 420px; position: relative; z-index: 1; box-shadow: var(--shadow); }
+.auth-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; justify-content: center; }
+.auth-logo-icon { width: 44px; height: 44px; background: var(--accent); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.auth-logo-text { font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: -0.5px; }
+.auth-title { font-family: var(--font-display); font-weight: 700; font-size: 20px; margin-bottom: 6px; text-align: center; }
+.auth-subtitle { color: var(--text2); font-size: 13px; text-align: center; margin-bottom: 28px; }
+.auth-switch { text-align: center; margin-top: 20px; font-size: 13px; color: var(--text2); }
+.auth-switch a { color: var(--accent); cursor: pointer; font-weight: 500; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+.auth-divider::before, .auth-divider::after { content:''; flex:1; height:1px; background: var(--border); }
+.auth-divider span { color: var(--text3); font-size: 12px; }
+
+/* ── PROJECT CARDS ── */
+.project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.project-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; cursor: pointer; transition: all var(--transition); position: relative; overflow: hidden; }
+.project-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.project-card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+.project-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+.project-name { font-family: var(--font-display); font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.project-desc { color: var(--text2); font-size: 12.5px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.project-meta { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.project-meta-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text2); }
+.project-meta-item svg { width: 13px; height: 13px; }
+.project-role-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; padding: 2px 8px; border-radius: 20px; }
+.role-admin { background: var(--accent-dim); color: var(--accent2); }
+.role-member { background: var(--surface2); color: var(--text2); }
+.project-progress { margin-top: 14px; }
+.progress-bar { height: 4px; background: var(--surface3); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+
+/* ── TASK LIST ── */
+.task-filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+.filter-btn { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; border: 1px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; transition: all var(--transition); }
+.filter-btn.active { background: var(--accent-dim); border-color: rgba(124,107,255,0.3); color: var(--accent2); }
+.filter-btn:hover:not(.active) { border-color: var(--border2); color: var(--text); }
+.filter-search { flex: 1; max-width: 260px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 5px 14px; font-size: 13px; color: var(--text); outline: none; transition: all var(--transition); }
+.filter-search:focus { border-color: var(--accent); }
+.filter-search::placeholder { color: var(--text3); }
+
+.task-board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.task-column { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; min-height: 300px; }
+.task-col-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.task-col-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 7px; }
+.task-col-count { background: var(--surface2); color: var(--text2); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
+
+.task-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 8px; cursor: pointer; transition: all var(--transition); position: relative; }
+.task-card:hover { border-color: var(--border2); transform: translateX(2px); box-shadow: 2px 4px 16px rgba(0,0,0,0.2); }
+.task-card.overdue { border-left: 2px solid var(--red); }
+.task-title { font-size: 13px; font-weight: 500; line-height: 1.4; margin-bottom: 8px; }
+.task-meta-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.task-due { font-size: 11px; display: flex; align-items: center; gap: 4px; }
+.task-due.overdue { color: var(--red); }
+.task-due.soon { color: var(--amber); }
+.task-due.ok { color: var(--text3); }
+.task-assignee-chip { display: flex; align-items: center; gap: 5px; }
+.mini-avatar { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; flex-shrink: 0; }
+
+/* ── BADGES ── */
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+.badge-todo { background: var(--surface3); color: var(--text2); }
+.badge-in_progress { background: var(--blue-dim); color: var(--blue); }
+.badge-review { background: var(--amber-dim); color: var(--amber); }
+.badge-done { background: var(--green-dim); color: var(--green); }
+.badge-low { background: var(--surface3); color: var(--text3); }
+.badge-medium { background: var(--blue-dim); color: var(--blue); }
+.badge-high { background: var(--amber-dim); color: var(--amber); }
+.badge-urgent { background: var(--red-dim); color: var(--red); }
+
+/* ── MODAL ── */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px; opacity: 0; transition: opacity var(--transition); pointer-events: none; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow); transform: scale(0.96) translateY(8px); transition: transform 0.2s cubic-bezier(0.4,0,0.2,1); }
+.modal-overlay.open .modal { transform: scale(1) translateY(0); }
+.modal-header { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-title { font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+.modal-close { width: 30px; height: 30px; border-radius: 6px; background: transparent; border: none; cursor: pointer; color: var(--text2); display: flex; align-items: center; justify-content: center; transition: all var(--transition); }
+.modal-close:hover { background: var(--surface2); color: var(--text); }
+.modal-body { padding: 20px 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+
+/* ── TASK DETAIL ── */
+.task-detail-modal .modal { max-width: 680px; }
+.task-detail-section { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.task-detail-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.task-detail-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); margin-bottom: 8px; }
+.task-detail-value { font-size: 14px; color: var(--text); }
+.task-detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.comment-list { display: flex; flex-direction: column; gap: 12px; max-height: 200px; overflow-y: auto; margin-bottom: 12px; }
+.comment-item { display: flex; gap: 10px; }
+.comment-body { flex: 1; background: var(--surface2); border-radius: var(--radius); padding: 10px 12px; }
+.comment-author { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.comment-text { font-size: 13px; color: var(--text2); line-height: 1.5; }
+.comment-time { font-size: 11px; color: var(--text3); margin-top: 4px; }
+.comment-input-row { display: flex; gap: 8px; }
+.comment-input-row .form-input { flex: 1; min-height: unset; padding: 8px 12px; }
+
+/* ── MEMBERS LIST ── */
+.member-list { display: flex; flex-direction: column; gap: 8px; }
+.member-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--surface2); border-radius: var(--radius); }
+.member-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+.member-info { flex: 1; min-width: 0; }
+.member-name { font-size: 13.5px; font-weight: 500; }
+.member-email { font-size: 12px; color: var(--text2); }
+.member-actions { display: flex; align-items: center; gap: 6px; }
+
+/* ── TABS ── */
+.tabs { display: flex; gap: 2px; background: var(--surface2); border-radius: var(--radius); padding: 3px; margin-bottom: 24px; width: fit-content; }
+.tab { padding: 6px 16px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text2); transition: all var(--transition); border: none; background: transparent; }
+.tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+
+/* ── EMPTY STATE ── */
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; text-align: center; }
+.empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.6; }
+.empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.empty-desc { color: var(--text2); font-size: 13px; max-width: 300px; margin-bottom: 20px; }
+
+/* ── TOAST ── */
+#toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 13px; max-width: 320px; animation: slideIn 0.2s ease; }
+.toast.success { border-left: 3px solid var(--green); }
+.toast.error { border-left: 3px solid var(--red); }
+.toast.info { border-left: 3px solid var(--blue); }
+@keyframes slideIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+@keyframes fadeOut { to { opacity:0; transform:translateX(20px); } }
+
+/* ── BREADCRUMB ── */
+.breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+.breadcrumb span { cursor: pointer; }
+.breadcrumb span:hover { color: var(--text); }
+.breadcrumb-sep { color: var(--text3); }
+
+/* ── OVERDUE ALERT ── */
+.overdue-alert { background: var(--red-dim); border: 1px solid rgba(248,113,113,0.2); border-radius: var(--radius); padding: 12px 16px; display: flex; align-items: center; gap: 10px; margin-bottom: 20px; font-size: 13px; color: var(--red); }
+
+/* ── LOADING ── */
+.loading { display: flex; align-items: center; justify-content: center; padding: 48px; color: var(--text3); gap: 10px; }
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  #sidebar { transform: translateX(-100%); }
+  #sidebar.open { transform: translateX(0); }
+  #main-content { margin-left: 0; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .task-board { grid-template-columns: 1fr 1fr; }
+  .page-header, .content-area { padding-left: 20px; padding-right: 20px; }
+}
+@media (max-width: 600px) {
+  .task-board { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .project-grid { grid-template-columns: 1fr; }
+}
+
+/* ── COLOR DOTS ── */
+.color-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.color-dot { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; transition: transform var(--transition); border: 2px solid transparent; }
+.color-dot:hover { transform: scale(1.2); }
+.color-dot.selected { border-color: white; transform: scale(1.2); }
+
+/* ── VIEW TOGGLE ── */
+.view-toggle { display: flex; gap: 4px; }
+.view-btn { width: 32px; height: 32px; border-radius: var(--radius); border: 1px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all var(--transition); }
+.view-btn.active { background: var(--accent-dim); color: var(--accent2); border-color: rgba(124,107,255,0.3); }
+.view-btn svg { width: 15px; height: 15px; }
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+<div id="app"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+const state = {
+  token: localStorage.getItem('tf_token') || null,
+  user: JSON.parse(localStorage.getItem('tf_user') || 'null'),
+  currentView: 'dashboard',
+  currentProject: null,
+  projects: [],
+  tasks: [],
+  dashboardData: null,
+  taskFilter: 'all',
+  taskSearch: '',
+  taskViewMode: 'board', // board | list
+};
+
+const COLORS = ['#6366f1','#f59e0b','#10b981','#ef4444','#3b82f6','#8b5cf6','#ec4899','#14b8a6'];
+const AVATAR_COLORS = ['#6366f1','#8b5cf6','#ec4899','#f59e0b','#10b981','#3b82f6','#ef4444'];
+
+function avatarColor(str) {
+  let hash = 0;
+  for (let c of (str||'')) hash = c.charCodeAt(0) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+/* ═══════════════════════════════════════════════════
+   API
+═══════════════════════════════════════════════════ */
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+  };
+  if (state.token) opts.headers['Authorization'] = 'Bearer ' + state.token;
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch('/api' + path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw { status: res.status, message: data.error || data.errors?.[0]?.msg || 'Request failed' };
+  return data;
+}
+
+/* ═══════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════ */
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => {
+    el.style.animation = 'fadeOut 0.3s ease forwards';
+    setTimeout(() => el.remove(), 300);
+  }, 3000);
+}
+
+/* ═══════════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════════ */
+function showModal(html, extraClass = '') {
+  closeModal();
+  const overlay = document.createElement('div');
+  overlay.className = `modal-overlay ${extraClass}`;
+  overlay.innerHTML = `<div class="modal">${html}</div>`;
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('open'));
+  return overlay;
+}
+function closeModal() {
+  document.querySelectorAll('.modal-overlay').forEach(el => el.remove());
+}
+
+/* ═══════════════════════════════════════════════════
+   UTILS
+═══════════════════════════════════════════════════ */
+function formatDate(d) {
+  if (!d) return '';
+  return new Date(d).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+}
+function formatRelative(d) {
+  if (!d) return '';
+  const now = new Date(), date = new Date(d);
+  const diff = Math.round((date - now) / 86400000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Tomorrow';
+  if (diff === -1) return 'Yesterday';
+  if (diff < 0) return `${Math.abs(diff)}d overdue`;
+  return `${diff}d left`;
+}
+function dueDateClass(d, status) {
+  if (!d || status === 'done') return 'ok';
+  const diff = (new Date(d) - new Date()) / 86400000;
+  if (diff < 0) return 'overdue';
+  if (diff < 2) return 'soon';
+  return 'ok';
+}
+function avatarEl(name, size = 28) {
+  const initials = (name||'?').split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+  const color = avatarColor(name||'');
+  return `<div class="user-avatar" style="width:${size}px;height:${size}px;background:${color}20;color:${color};font-size:${size*0.38}px">${initials}</div>`;
+}
+function statusLabel(s) {
+  return { todo:'To Do', in_progress:'In Progress', review:'Review', done:'Done' }[s] || s;
+}
+function priorityLabel(p) {
+  return { low:'Low', medium:'Medium', high:'High', urgent:'Urgent' }[p] || p;
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDER ENGINE
+═══════════════════════════════════════════════════ */
+function render() {
+  const app = document.getElementById('app');
+  if (!state.token) { app.innerHTML = renderAuth(); bindAuth(); return; }
+  app.innerHTML = renderShell();
+  bindSidebar();
+  renderView();
+}
+
+function renderShell() {
+  return `
+  ${renderSidebar()}
+  <div id="main-content"></div>
+  `;
+}
+
+function renderSidebar() {
+  const overdueCount = state.dashboardData?.stats?.overdue_tasks || '';
+  return `
+  <nav id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">⚡</div>
+      <div class="sidebar-logo-text">Task Managment</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-label">Menu</div>
+        <div class="nav-item ${state.currentView==='dashboard'?'active':''}" onclick="navigate('dashboard')">
+          ${icon('grid')} <span>Dashboard</span>
+        </div>
+        <div class="nav-item ${state.currentView==='projects'?'active':''}" onclick="navigate('projects')">
+          ${icon('folder')} <span>Projects</span>
+        </div>
+        ${overdueCount ? `<div class="nav-item" onclick="navigate('dashboard')">
+          ${icon('alert')} <span>Overdue</span>
+          <span class="nav-badge">${overdueCount}</span>
+        </div>` : ''}
+      </div>
+      <div class="nav-section" style="margin-top:8px">
+        <div class="sidebar-projects-header">
+          <span class="sidebar-projects-label">Projects</span>
+          <button class="sidebar-projects-add" onclick="openCreateProject()" title="New project">+</button>
+        </div>
+        ${state.projects.slice(0,8).map(p => `
+          <div class="nav-item ${state.currentProject?.id===p.id&&state.currentView==='project'?'active':''}" 
+               onclick="openProject('${p.id}')">
+            <div class="nav-dot" style="background:${p.color}"></div>
+            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.name}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="sidebar-user">
+      ${avatarEl(state.user?.name, 32)}
+      <div class="user-info">
+        <div class="user-name">${state.user?.name || ''}</div>
+        <div class="user-email">${state.user?.email || ''}</div>
+      </div>
+      <button class="logout-btn" onclick="logout()" title="Logout">
+        ${icon('logout')}
+      </button>
+    </div>
+  </nav>`;
+}
+
+async function renderView() {
+  const main = document.getElementById('main-content');
+  if (!main) return;
+  if (state.currentView === 'dashboard') { await renderDashboard(); }
+  else if (state.currentView === 'projects') { renderProjects(); }
+  else if (state.currentView === 'project') { await renderProjectView(); }
+}
+
+/* ═══════════════════════════════════════════════════
+   AUTH
+═══════════════════════════════════════════════════ */
+function renderAuth() {
+  return `
+  <div id="auth-screen">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="auth-logo-icon">⚡</div>
+        <div class="auth-logo-text">TaskFlow</div>
+      </div>
+      <div id="auth-form-area">${renderLoginForm()}</div>
+    </div>
+  </div>`;
+}
+
+function renderLoginForm() {
+  return `
+  <div class="auth-title">Welcome back</div>
+  <div class="auth-subtitle">Sign in to your workspace</div>
+  <div class="form-group">
+    <label class="form-label">Email</label>
+    <input class="form-input" id="auth-email" type="email" placeholder="you@company.com" autocomplete="email">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Password</label>
+    <input class="form-input" id="auth-password" type="password" placeholder="••••••••" autocomplete="current-password">
+  </div>
+  <div id="auth-error" class="form-error" style="margin-bottom:12px"></div>
+  <button class="btn btn-primary" style="width:100%;justify-content:center" id="auth-submit">Sign In</button>
+  <div class="auth-switch">No account? <a onclick="switchAuthMode('signup')">Create one</a></div>`;
+}
+
+function renderSignupForm() {
+  return `
+  <div class="auth-title">Create account</div>
+  <div class="auth-subtitle">Start managing tasks with your team</div>
+  <div class="form-group">
+    <label class="form-label">Full Name</label>
+    <input class="form-input" id="auth-name" type="text" placeholder="Your name" autocomplete="name">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Email</label>
+    <input class="form-input" id="auth-email" type="email" placeholder="you@company.com" autocomplete="email">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Password</label>
+    <input class="form-input" id="auth-password" type="password" placeholder="At least 6 characters" autocomplete="new-password">
+  </div>
+  <div id="auth-error" class="form-error" style="margin-bottom:12px"></div>
+  <button class="btn btn-primary" style="width:100%;justify-content:center" id="auth-submit">Create Account</button>
+  <div class="auth-switch">Already have an account? <a onclick="switchAuthMode('login')">Sign in</a></div>`;
+}
+
+function switchAuthMode(mode) {
+  document.getElementById('auth-form-area').innerHTML = mode === 'login' ? renderLoginForm() : renderSignupForm();
+  bindAuth();
+}
+
+function bindAuth() {
+  const form = document.getElementById('auth-form-area');
+  if (!form) return;
+  const submit = document.getElementById('auth-submit');
+  if (!submit) return;
+  submit.addEventListener('click', async () => {
+    const email = document.getElementById('auth-email')?.value?.trim();
+    const password = document.getElementById('auth-password')?.value;
+    const name = document.getElementById('auth-name')?.value?.trim();
+    const errEl = document.getElementById('auth-error');
+    errEl.textContent = '';
+    submit.disabled = true;
+    submit.textContent = '...';
+    try {
+      const isSignup = !!name;
+      const endpoint = isSignup ? '/auth/signup' : '/auth/login';
+      const body = isSignup ? { name, email, password } : { email, password };
+      const data = await api('POST', endpoint, body);
+      state.token = data.token;
+      state.user = data.user;
+      localStorage.setItem('tf_token', data.token);
+      localStorage.setItem('tf_user', JSON.stringify(data.user));
+      await loadInitialData();
+      render();
+    } catch (e) {
+      errEl.textContent = e.message;
+      submit.disabled = false;
+      submit.textContent = name ? 'Create Account' : 'Sign In';
+    }
+  });
+  // Enter key
+  form.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('auth-submit')?.click(); });
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════════ */
+function navigate(view) {
+  state.currentView = view;
+  state.currentProject = null;
+  render();
+}
+
+function bindSidebar() {
+  // nothing extra needed, onclick handlers in HTML
+}
+
+async function openProject(id) {
+  state.currentProject = state.projects.find(p => p.id === id) || { id };
+  state.currentView = 'project';
+  render();
+}
+
+/* ═══════════════════════════════════════════════════
+   LOAD DATA
+═══════════════════════════════════════════════════ */
+async function loadInitialData() {
+  try {
+    const [projData, dashData] = await Promise.all([
+      api('GET', '/projects'),
+      api('GET', '/dashboard')
+    ]);
+    state.projects = projData.projects || [];
+    state.dashboardData = dashData;
+  } catch(e) { console.error(e); }
+}
+
+function logout() {
+  state.token = null;
+  state.user = null;
+  state.projects = [];
+  state.dashboardData = null;
+  state.currentProject = null;
+  localStorage.removeItem('tf_token');
+  localStorage.removeItem('tf_user');
+  render();
+}
+
+/* ═══════════════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════════════ */
+async function renderDashboard() {
+  const main = document.getElementById('main-content');
+  main.innerHTML = `<div class="loading"><div class="spinner"></div> Loading dashboard…</div>`;
+  try {
+    const data = await api('GET', '/dashboard');
+    state.dashboardData = data;
+    const s = data.stats;
+    const overdue = data.overdue_tasks || [];
+    main.innerHTML = `
+    <div class="page-header">
+      <div class="page-title">Dashboard</div>
+      <div class="page-subtitle">Hello, ${state.user?.name?.split(' ')[0]} 👋 Here's what's happening.</div>
+    </div>
+    <div class="content-area">
+      ${overdue.length ? `<div class="overdue-alert">⚠️ You have ${overdue.length} overdue task${overdue.length>1?'s':''} needing attention.</div>` : ''}
+      <div class="stats-row">
+        <div class="stat-card accent">
+          <div class="stat-label">Total Projects</div>
+          <div class="stat-value">${s.total_projects}</div>
+          <div class="stat-sub">Active workspaces</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Completed</div>
+          <div class="stat-value">${s.done_tasks}</div>
+          <div class="stat-sub">${s.completion_rate}% completion rate</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-label">In Progress</div>
+          <div class="stat-value">${s.in_progress_tasks}</div>
+          <div class="stat-sub">of ${s.total_tasks} total tasks</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Overdue</div>
+          <div class="stat-value">${s.overdue_tasks}</div>
+          <div class="stat-sub">${s.my_overdue_tasks} assigned to you</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+        <div class="card">
+          <div style="font-family:var(--font-display);font-weight:700;font-size:15px;margin-bottom:16px">Projects Overview</div>
+          ${data.projects.length === 0 ? `<div style="color:var(--text2);font-size:13px">No projects yet. <a onclick="navigate('projects');openCreateProject()" style="cursor:pointer">Create one</a>.</div>` :
+            data.projects.map(p => `
+            <div style="margin-bottom:14px;cursor:pointer" onclick="openProject('${p.id}')">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <div style="width:8px;height:8px;border-radius:50%;background:${p.color};flex-shrink:0"></div>
+                  <span style="font-size:13px;font-weight:500">${p.name}</span>
+                  <span class="project-role-badge ${p.my_role==='admin'?'role-admin':'role-member'}">${p.my_role}</span>
+                </div>
+                <span style="font-size:12px;color:var(--text2)">${p.done}/${p.total}</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" style="width:${p.total?Math.round(p.done/p.total*100):0}%;background:${p.color}"></div>
+              </div>
+              ${p.overdue ? `<div style="font-size:11px;color:var(--red);margin-top:3px">${p.overdue} overdue</div>` : ''}
+            </div>`).join('')
+          }
+        </div>
+        <div class="card">
+          <div style="font-family:var(--font-display);font-weight:700;font-size:15px;margin-bottom:16px">Status Breakdown</div>
+          ${renderStatusBar(data.status_breakdown)}
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div style="font-family:var(--font-display);font-weight:700;font-size:15px">Recent Activity</div>
+        </div>
+        ${data.recent_tasks.length === 0 ? `<div style="color:var(--text2);font-size:13px;padding:20px 0;text-align:center">No tasks yet.</div>` :
+          `<div style="display:flex;flex-direction:column;gap:6px">
+            ${data.recent_tasks.map(t => `
+            <div onclick="openProject('${t.project_id}')" style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface2);border-radius:var(--radius);cursor:pointer;transition:background var(--transition)" onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background='var(--surface2)'">
+              <div style="width:8px;height:8px;border-radius:50%;background:${t.project_color};flex-shrink:0"></div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap${t.is_overdue?';color:var(--red)':''}">${t.title}</div>
+                <div style="font-size:11px;color:var(--text3)">${t.project_name}</div>
+              </div>
+              <span class="badge badge-${t.status}">${statusLabel(t.status)}</span>
+              <span class="badge badge-${t.priority}">${priorityLabel(t.priority)}</span>
+            </div>`).join('')}
+          </div>`
+        }
+      </div>
+    </div>`;
+  } catch(e) {
+    main.innerHTML = `<div class="content-area"><div class="card" style="color:var(--red)">Failed to load dashboard: ${e.message}</div></div>`;
+  }
+}
+
+function renderStatusBar(sb) {
+  const total = Object.values(sb).reduce((a,b)=>a+b,0);
+  if (!total) return `<div style="color:var(--text2);font-size:13px">No tasks yet.</div>`;
+  const items = [
+    { key:'todo', label:'To Do', color:'#5a5a70' },
+    { key:'in_progress', label:'In Progress', color:'#60a5fa' },
+    { key:'review', label:'Review', color:'#fbbf24' },
+    { key:'done', label:'Done', color:'#34d399' },
+  ];
+  return `
+  <div style="height:12px;border-radius:6px;overflow:hidden;display:flex;margin-bottom:16px">
+    ${items.map(i => sb[i.key] ? `<div style="flex:${sb[i.key]};background:${i.color};transition:flex 0.4s"></div>` : '').join('')}
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    ${items.map(i => `
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:10px;height:10px;border-radius:50%;background:${i.color};flex-shrink:0"></div>
+      <span style="font-size:13px;flex:1">${i.label}</span>
+      <span style="font-size:13px;font-weight:600">${sb[i.key]}</span>
+      <span style="font-size:12px;color:var(--text2);width:36px;text-align:right">${total?Math.round(sb[i.key]/total*100):0}%</span>
+    </div>`).join('')}
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   PROJECTS LIST
+═══════════════════════════════════════════════════ */
+function renderProjects() {
+  const main = document.getElementById('main-content');
+  main.innerHTML = `
+  <div class="page-header">
+    <div class="page-title">Projects</div>
+    <div class="page-subtitle">All your workspaces in one place</div>
+    <div class="page-actions">
+      <button class="btn btn-primary" onclick="openCreateProject()">${icon('plus')} New Project</button>
+    </div>
+  </div>
+  <div class="content-area">
+    ${state.projects.length === 0 ? `
+    <div class="empty-state">
+      <div class="empty-icon">📁</div>
+      <div class="empty-title">No projects yet</div>
+      <div class="empty-desc">Create your first project and invite your team to get started.</div>
+      <button class="btn btn-primary" onclick="openCreateProject()">${icon('plus')} Create Project</button>
+    </div>` : `
+    <div class="project-grid">
+      ${state.projects.map(p => renderProjectCard(p)).join('')}
+    </div>`}
+  </div>`;
+}
+
+function renderProjectCard(p) {
+  const pct = p.task_count ? Math.round(p.completed_tasks / p.task_count * 100) : 0;
+  return `
+  <div class="project-card" onclick="openProject('${p.id}')" style="--proj-color:${p.color}">
+    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:${p.color};border-radius:var(--radius-lg) var(--radius-lg) 0 0"></div>
+    <div class="project-card-header">
+      <div>
+        <div class="project-name">${p.name}</div>
+        ${p.description ? `<div class="project-desc">${p.description}</div>` : ''}
+      </div>
+      <span class="project-role-badge ${p.my_role==='admin'?'role-admin':'role-member'}">${p.my_role}</span>
+    </div>
+    <div class="project-meta">
+      <div class="project-meta-item">${icon('users')} ${p.member_count} member${p.member_count!==1?'s':''}</div>
+      <div class="project-meta-item">${icon('check')} ${p.completed_tasks}/${p.task_count} tasks</div>
+    </div>
+    <div class="project-progress" style="margin-top:12px">
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${pct}%;background:${p.color}"></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   PROJECT DETAIL
+═══════════════════════════════════════════════════ */
+async function renderProjectView() {
+  const main = document.getElementById('main-content');
+  main.innerHTML = `<div class="loading"><div class="spinner"></div> Loading project…</div>`;
+  try {
+    const [projData, tasksData] = await Promise.all([
+      api('GET', `/projects/${state.currentProject.id}`),
+      api('GET', `/projects/${state.currentProject.id}/tasks`)
+    ]);
+    state.currentProject = projData.project;
+    state.tasks = tasksData.tasks || [];
+    renderProjectHTML();
+  } catch(e) {
+    main.innerHTML = `<div class="content-area"><div class="card" style="color:var(--red)">Error: ${e.message}</div></div>`;
+  }
+}
+
+function renderProjectHTML() {
+  const main = document.getElementById('main-content');
+  const p = state.currentProject;
+  const isAdmin = p.my_role === 'admin';
+  const overdueTasks = state.tasks.filter(t => t.is_overdue);
+  main.innerHTML = `
+  <div class="page-header">
+    <div class="breadcrumb">
+      <span onclick="navigate('projects')">Projects</span>
+      <span class="breadcrumb-sep">/</span>
+      <span style="color:var(--text)">${p.name}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:4px">
+      <div style="width:12px;height:12px;border-radius:50%;background:${p.color};flex-shrink:0"></div>
+      <div class="page-title" style="margin-bottom:0">${p.name}</div>
+      <span class="project-role-badge ${isAdmin?'role-admin':'role-member'}">${p.my_role}</span>
+    </div>
+    ${p.description ? `<div class="page-subtitle" style="margin-top:4px">${p.description}</div>` : ''}
+    <div class="page-actions">
+      <div class="view-toggle">
+        <button class="view-btn ${state.taskViewMode==='board'?'active':''}" onclick="setViewMode('board')" title="Board view">${icon('board')}</button>
+        <button class="view-btn ${state.taskViewMode==='list'?'active':''}" onclick="setViewMode('list')" title="List view">${icon('list')}</button>
+      </div>
+      <button class="btn btn-secondary" onclick="openMembersModal()">${icon('users')} Members (${p.members?.length||0})</button>
+      ${isAdmin ? `<button class="btn btn-secondary" onclick="openEditProject()">${icon('edit')} Edit</button>` : ''}
+      <button class="btn btn-primary" onclick="openCreateTask()">${icon('plus')} Add Task</button>
+    </div>
+  </div>
+  <div class="content-area">
+    ${overdueTasks.length ? `<div class="overdue-alert">⚠️ ${overdueTasks.length} overdue task${overdueTasks.length>1?'s':''} in this project.</div>` : ''}
+    <div class="task-filters">
+      <input class="filter-search" id="task-search" placeholder="Search tasks…" value="${state.taskSearch}" oninput="filterTasks(this.value)">
+      ${['all','todo','in_progress','review','done'].map(f => `
+        <button class="filter-btn ${state.taskFilter===f?'active':''}" onclick="setTaskFilter('${f}')">
+          ${f==='all'?'All':statusLabel(f)}
+        </button>`).join('')}
+    </div>
+    <div id="task-view">${renderTaskView()}</div>
+  </div>`;
+}
+
+function setViewMode(mode) {
+  state.taskViewMode = mode;
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('task-view').innerHTML = renderTaskView();
+}
+
+function setTaskFilter(f) {
+  state.taskFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === (f==='all'?'All':statusLabel(f)));
+  });
+  document.getElementById('task-view').innerHTML = renderTaskView();
+}
+
+function filterTasks(val) {
+  state.taskSearch = val;
+  document.getElementById('task-view').innerHTML = renderTaskView();
+}
+
+function getFilteredTasks() {
+  let tasks = state.tasks;
+  if (state.taskFilter !== 'all') tasks = tasks.filter(t => t.status === state.taskFilter);
+  if (state.taskSearch) {
+    const q = state.taskSearch.toLowerCase();
+    tasks = tasks.filter(t => t.title.toLowerCase().includes(q) || t.description?.toLowerCase().includes(q));
+  }
+  return tasks;
+}
+
+function renderTaskView() {
+  if (state.taskViewMode === 'board') return renderTaskBoard();
+  return renderTaskList();
+}
+
+function renderTaskBoard() {
+  const cols = [
+    { id:'todo', label:'To Do', color:'#5a5a70' },
+    { id:'in_progress', label:'In Progress', color:'#60a5fa' },
+    { id:'review', label:'Review', color:'#fbbf24' },
+    { id:'done', label:'Done', color:'#34d399' },
+  ];
+  const filtered = getFilteredTasks();
+  return `<div class="task-board">
+    ${cols.map(col => {
+      const colTasks = filtered.filter(t => t.status === col.id);
+      return `
+      <div class="task-column">
+        <div class="task-col-header">
+          <div class="task-col-title">
+            <div style="width:8px;height:8px;border-radius:50%;background:${col.color}"></div>
+            ${col.label}
+          </div>
+          <span class="task-col-count">${colTasks.length}</span>
+        </div>
+        ${colTasks.map(t => renderTaskCard(t)).join('')}
+        <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:4px;border:1px dashed var(--border)" onclick="openCreateTask('${col.id}')">+ Add</button>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function renderTaskList() {
+  const tasks = getFilteredTasks();
+  if (!tasks.length) return `<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-title">No tasks found</div><div class="empty-desc">Try a different filter or create a task.</div></div>`;
+  return `<div class="card" style="padding:0;overflow:hidden">
+    <table style="width:100%;border-collapse:collapse">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border)">
+          <th style="text-align:left;padding:12px 16px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3)">Task</th>
+          <th style="text-align:left;padding:12px 16px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3)">Status</th>
+          <th style="text-align:left;padding:12px 16px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3)">Priority</th>
+          <th style="text-align:left;padding:12px 16px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3)">Assignee</th>
+          <th style="text-align:left;padding:12px 16px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3)">Due Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${tasks.map(t => `
+        <tr onclick="openTaskDetail('${t.id}')" style="border-bottom:1px solid var(--border);cursor:pointer;transition:background var(--transition)" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">
+          <td style="padding:12px 16px">
+            <div style="font-size:13px;font-weight:500${t.is_overdue?';color:var(--red)':''}">${t.title}</div>
+            ${t.description ? `<div style="font-size:11px;color:var(--text3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px">${t.description}</div>` : ''}
+          </td>
+          <td style="padding:12px 16px"><span class="badge badge-${t.status}">${statusLabel(t.status)}</span></td>
+          <td style="padding:12px 16px"><span class="badge badge-${t.priority}">${priorityLabel(t.priority)}</span></td>
+          <td style="padding:12px 16px">${t.assignee ? `<div style="display:flex;align-items:center;gap:6px">${avatarEl(t.assignee.name,22)}<span style="font-size:12px">${t.assignee.name}</span></div>` : '<span style="color:var(--text3);font-size:12px">—</span>'}</td>
+          <td style="padding:12px 16px"><span class="task-due ${dueDateClass(t.due_date,t.status)}" style="font-size:12px">${t.due_date ? formatDate(t.due_date) : '—'}</span></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function renderTaskCard(t) {
+  const dc = dueDateClass(t.due_date, t.status);
+  return `
+  <div class="task-card ${t.is_overdue?'overdue':''}" onclick="openTaskDetail('${t.id}')">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px">
+      <div class="task-title">${t.title}</div>
+      <span class="badge badge-${t.priority}" style="flex-shrink:0">${priorityLabel(t.priority)}</span>
+    </div>
+    ${t.description ? `<div style="font-size:11px;color:var(--text3);margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.description}</div>` : ''}
+    <div class="task-meta-row">
+      ${t.due_date ? `<div class="task-due ${dc}">${icon('calendar', 11)} ${formatRelative(t.due_date)}</div>` : '<div></div>'}
+      ${t.assignee ? `<div class="task-assignee-chip">${avatarEl(t.assignee.name, 20)}<span style="font-size:11px;color:var(--text2)">${t.assignee.name.split(' ')[0]}</span></div>` : ''}
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   CREATE / EDIT PROJECT MODAL
+═══════════════════════════════════════════════════ */
+function openCreateProject() {
+  let selectedColor = COLORS[0];
+  const overlay = showModal(`
+  <div class="modal-header">
+    <div class="modal-title">New Project</div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="form-group">
+      <label class="form-label">Project Name *</label>
+      <input class="form-input" id="proj-name" placeholder="e.g. Website Redesign" maxlength="100">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-input" id="proj-desc" placeholder="What is this project about?" rows="3"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Color</label>
+      <div class="color-picker" id="color-picker">
+        ${COLORS.map((c,i) => `<div class="color-dot ${i===0?'selected':''}" style="background:${c}" data-color="${c}" onclick="selectColor(this,'${c}')"></div>`).join('')}
+      </div>
+    </div>
+    <div id="proj-error" class="form-error"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" id="proj-submit">Create Project</button>
+  </div>`);
+
+  document.getElementById('proj-submit').onclick = async () => {
+    const name = document.getElementById('proj-name').value.trim();
+    const description = document.getElementById('proj-desc').value.trim();
+    const btn = document.getElementById('proj-submit');
+    if (!name) { document.getElementById('proj-error').textContent = 'Name is required'; return; }
+    btn.disabled = true; btn.textContent = 'Creating…';
+    try {
+      const data = await api('POST', '/projects', { name, description, color: selectedColor });
+      state.projects.unshift(data.project);
+      closeModal();
+      toast('Project created!', 'success');
+      openProject(data.project.id);
+    } catch(e) {
+      document.getElementById('proj-error').textContent = e.message;
+      btn.disabled = false; btn.textContent = 'Create Project';
+    }
+  };
+  document.getElementById('proj-name').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('proj-submit').click(); });
+  window._selectedProjColor = COLORS[0];
+}
+
+function selectColor(el, color) {
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+  el.classList.add('selected');
+  window._selectedProjColor = color;
+  // pass to outer scope via closure (won't work perfectly, using global)
+}
+
+function openEditProject() {
+  const p = state.currentProject;
+  let selColor = p.color;
+  const overlay = showModal(`
+  <div class="modal-header">
+    <div class="modal-title">Edit Project</div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="form-group">
+      <label class="form-label">Project Name *</label>
+      <input class="form-input" id="proj-name" value="${p.name}" maxlength="100">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-input" id="proj-desc" rows="3">${p.description||''}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Color</label>
+      <div class="color-picker">
+        ${COLORS.map(c => `<div class="color-dot ${c===p.color?'selected':''}" style="background:${c}" data-color="${c}" onclick="selectColor(this,'${c}');window._editColor='${c}'"></div>`).join('')}
+      </div>
+    </div>
+    <div id="proj-error" class="form-error"></div>
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+      <button class="btn btn-danger btn-sm" onclick="confirmDeleteProject()">Delete Project</button>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" id="proj-save">Save Changes</button>
+  </div>`);
+
+  window._editColor = p.color;
+  document.getElementById('proj-save').onclick = async () => {
+    const name = document.getElementById('proj-name').value.trim();
+    const description = document.getElementById('proj-desc').value.trim();
+    const btn = document.getElementById('proj-save');
+    if (!name) { document.getElementById('proj-error').textContent = 'Name required'; return; }
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const data = await api('PUT', `/projects/${p.id}`, { name, description, color: window._editColor || p.color });
+      state.currentProject = { ...state.currentProject, ...data.project };
+      const idx = state.projects.findIndex(x => x.id === p.id);
+      if (idx >= 0) state.projects[idx] = { ...state.projects[idx], ...data.project };
+      closeModal();
+      toast('Project updated!', 'success');
+      renderProjectHTML();
+    } catch(e) {
+      document.getElementById('proj-error').textContent = e.message;
+      btn.disabled = false; btn.textContent = 'Save Changes';
+    }
+  };
+}
+
+async function confirmDeleteProject() {
+  if (!confirm(`Delete "${state.currentProject.name}"? This will remove all tasks. This cannot be undone.`)) return;
+  try {
+    await api('DELETE', `/projects/${state.currentProject.id}`);
+    state.projects = state.projects.filter(p => p.id !== state.currentProject.id);
+    toast('Project deleted', 'info');
+    navigate('projects');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+/* ═══════════════════════════════════════════════════
+   CREATE / EDIT TASK MODAL
+═══════════════════════════════════════════════════ */
+function openCreateTask(defaultStatus = 'todo') {
+  const members = state.currentProject?.members || [];
+  showModal(`
+  <div class="modal-header">
+    <div class="modal-title">New Task</div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="form-group">
+      <label class="form-label">Title *</label>
+      <input class="form-input" id="task-title" placeholder="What needs to be done?" maxlength="200">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-input" id="task-desc" placeholder="More details…" rows="3"></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-input" id="task-status">
+          <option value="todo" ${defaultStatus==='todo'?'selected':''}>To Do</option>
+          <option value="in_progress" ${defaultStatus==='in_progress'?'selected':''}>In Progress</option>
+          <option value="review" ${defaultStatus==='review'?'selected':''}>Review</option>
+          <option value="done" ${defaultStatus==='done'?'selected':''}>Done</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select class="form-input" id="task-priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Assign To</label>
+        <select class="form-input" id="task-assignee">
+          <option value="">Unassigned</option>
+          ${members.map(m => m.user ? `<option value="${m.user.id}">${m.user.name}</option>` : '').join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Due Date</label>
+        <input class="form-input" id="task-due" type="date">
+      </div>
+    </div>
+    <div id="task-error" class="form-error"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" id="task-submit">Create Task</button>
+  </div>`);
+
+  document.getElementById('task-title').focus();
+  document.getElementById('task-submit').onclick = async () => {
+    const title = document.getElementById('task-title').value.trim();
+    const btn = document.getElementById('task-submit');
+    if (!title) { document.getElementById('task-error').textContent = 'Title is required'; return; }
+    btn.disabled = true; btn.textContent = 'Creating…';
+    const due = document.getElementById('task-due').value;
+    try {
+      const data = await api('POST', `/projects/${state.currentProject.id}/tasks`, {
+        title,
+        description: document.getElementById('task-desc').value.trim(),
+        status: document.getElementById('task-status').value,
+        priority: document.getElementById('task-priority').value,
+        assigned_to: document.getElementById('task-assignee').value || undefined,
+        due_date: due ? new Date(due).toISOString() : undefined
+      });
+      state.tasks.unshift(data.task);
+      closeModal();
+      toast('Task created!', 'success');
+      document.getElementById('task-view').innerHTML = renderTaskView();
+    } catch(e) {
+      document.getElementById('task-error').textContent = e.message;
+      btn.disabled = false; btn.textContent = 'Create Task';
+    }
+  };
+}
+
+/* ═══════════════════════════════════════════════════
+   TASK DETAIL MODAL
+═══════════════════════════════════════════════════ */
+async function openTaskDetail(taskId) {
+  const task = state.tasks.find(t => t.id === taskId);
+  if (!task) return;
+  const isAdmin = state.currentProject?.my_role === 'admin';
+  const canEdit = isAdmin || task.created_by === state.user?.id || task.assigned_to === state.user?.id;
+  const members = state.currentProject?.members || [];
+  
+  const overlay = showModal(`
+  <div class="modal-header">
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="badge badge-${task.status}">${statusLabel(task.status)}</span>
+        <span class="badge badge-${task.priority}">${priorityLabel(task.priority)}</span>
+        ${task.is_overdue ? `<span class="badge" style="background:var(--red-dim);color:var(--red)">Overdue</span>` : ''}
+      </div>
+    </div>
+    <div style="display:flex;gap:6px">
+      ${canEdit ? `<button class="btn btn-secondary btn-sm" onclick="openEditTask('${task.id}')">${icon('edit')} Edit</button>` : ''}
+      ${isAdmin || task.created_by === state.user?.id ? `<button class="btn btn-danger btn-sm" onclick="deleteTask('${task.id}')">Delete</button>` : ''}
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+  </div>
+  <div class="modal-body">
+    <div class="task-detail-section">
+      <div style="font-family:var(--font-display);font-size:18px;font-weight:700;margin-bottom:8px">${task.title}</div>
+      ${task.description ? `<div style="color:var(--text2);font-size:13px;line-height:1.6">${task.description}</div>` : '<div style="color:var(--text3);font-size:13px">No description.</div>'}
+    </div>
+    <div class="task-detail-section">
+      <div class="task-detail-grid">
+        <div>
+          <div class="task-detail-label">Assignee</div>
+          ${task.assignee ? `<div style="display:flex;align-items:center;gap:7px">${avatarEl(task.assignee.name,24)}<span style="font-size:13px">${task.assignee.name}</span></div>` : '<div style="color:var(--text3);font-size:13px">Unassigned</div>'}
+        </div>
+        <div>
+          <div class="task-detail-label">Due Date</div>
+          <div class="task-due ${dueDateClass(task.due_date, task.status)}" style="font-size:13px">${task.due_date ? `${formatDate(task.due_date)} (${formatRelative(task.due_date)})` : '—'}</div>
+        </div>
+        <div>
+          <div class="task-detail-label">Created By</div>
+          ${task.creator ? `<div style="font-size:13px">${task.creator.name}</div>` : '<div style="color:var(--text3);font-size:13px">—</div>'}
+        </div>
+      </div>
+    </div>
+    <div class="task-detail-section">
+      <div class="task-detail-label">Comments</div>
+      <div class="comment-list" id="comment-list"><div class="loading" style="padding:16px"><div class="spinner"></div></div></div>
+      <div class="comment-input-row">
+        <input class="form-input" id="comment-input" placeholder="Add a comment…" style="min-height:unset">
+        <button class="btn btn-primary btn-sm" id="comment-submit">Post</button>
+      </div>
+    </div>
+  </div>`, 'task-detail-modal');
+
+  // Load comments
+  try {
+    const { comments } = await api('GET', `/projects/${state.currentProject.id}/tasks/${task.id}/comments`);
+    const cl = document.getElementById('comment-list');
+    if (cl) cl.innerHTML = comments.length === 0 ? `<div style="color:var(--text3);font-size:13px;padding:8px">No comments yet.</div>` :
+      comments.map(c => `
+      <div class="comment-item">
+        ${avatarEl(c.user?.name||'?', 28)}
+        <div class="comment-body">
+          <div class="comment-author">${c.user?.name||'Unknown'}</div>
+          <div class="comment-text">${c.content}</div>
+          <div class="comment-time">${formatDate(c.created_at)}</div>
+        </div>
+      </div>`).join('');
+  } catch(e) {}
+
+  const submitComment = async () => {
+    const inp = document.getElementById('comment-input');
+    const content = inp?.value?.trim();
+    if (!content) return;
+    try {
+      const { comment } = await api('POST', `/projects/${state.currentProject.id}/tasks/${task.id}/comments`, { content });
+      const cl = document.getElementById('comment-list');
+      const noMsg = cl?.querySelector('[style*="No comments"]');
+      if (noMsg) noMsg.remove();
+      const item = document.createElement('div');
+      item.className = 'comment-item';
+      item.innerHTML = `${avatarEl(comment.user?.name||'?', 28)}<div class="comment-body"><div class="comment-author">${comment.user?.name||'You'}</div><div class="comment-text">${comment.content}</div><div class="comment-time">Just now</div></div>`;
+      cl?.appendChild(item);
+      cl?.scrollTo(0, cl.scrollHeight);
+      inp.value = '';
+    } catch(e) { toast(e.message, 'error'); }
+  };
+
+  document.getElementById('comment-submit')?.addEventListener('click', submitComment);
+  document.getElementById('comment-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') submitComment(); });
+}
+
+function openEditTask(taskId) {
+  const task = state.tasks.find(t => t.id === taskId);
+  if (!task) return;
+  closeModal();
+  const members = state.currentProject?.members || [];
+  const dueVal = task.due_date ? task.due_date.slice(0,10) : '';
+  showModal(`
+  <div class="modal-header">
+    <div class="modal-title">Edit Task</div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="form-group">
+      <label class="form-label">Title *</label>
+      <input class="form-input" id="task-title" value="${task.title}" maxlength="200">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-input" id="task-desc" rows="3">${task.description||''}</textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-input" id="task-status">
+          ${['todo','in_progress','review','done'].map(s => `<option value="${s}" ${task.status===s?'selected':''}>${statusLabel(s)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select class="form-input" id="task-priority">
+          ${['low','medium','high','urgent'].map(p => `<option value="${p}" ${task.priority===p?'selected':''}>${priorityLabel(p)}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Assign To</label>
+        <select class="form-input" id="task-assignee">
+          <option value="">Unassigned</option>
+          ${members.map(m => m.user ? `<option value="${m.user.id}" ${task.assigned_to===m.user.id?'selected':''}>${m.user.name}</option>` : '').join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Due Date</label>
+        <input class="form-input" id="task-due" type="date" value="${dueVal}">
+      </div>
+    </div>
+    <div id="task-error" class="form-error"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" id="task-save">Save Changes</button>
+  </div>`);
+
+  document.getElementById('task-save').onclick = async () => {
+    const title = document.getElementById('task-title').value.trim();
+    const btn = document.getElementById('task-save');
+    if (!title) { document.getElementById('task-error').textContent = 'Title required'; return; }
+    btn.disabled = true; btn.textContent = 'Saving…';
+    const due = document.getElementById('task-due').value;
+    try {
+      const data = await api('PUT', `/projects/${state.currentProject.id}/tasks/${task.id}`, {
+        title,
+        description: document.getElementById('task-desc').value.trim(),
+        status: document.getElementById('task-status').value,
+        priority: document.getElementById('task-priority').value,
+        assigned_to: document.getElementById('task-assignee').value || null,
+        due_date: due ? new Date(due).toISOString() : null
+      });
+      const idx = state.tasks.findIndex(t => t.id === task.id);
+      if (idx >= 0) state.tasks[idx] = data.task;
+      closeModal();
+      toast('Task updated!', 'success');
+      document.getElementById('task-view').innerHTML = renderTaskView();
+    } catch(e) {
+      document.getElementById('task-error').textContent = e.message;
+      btn.disabled = false; btn.textContent = 'Save Changes';
+    }
+  };
+}
+
+async function deleteTask(taskId) {
+  if (!confirm('Delete this task?')) return;
+  try {
+    await api('DELETE', `/projects/${state.currentProject.id}/tasks/${taskId}`);
+    state.tasks = state.tasks.filter(t => t.id !== taskId);
+    closeModal();
+    toast('Task deleted', 'info');
+    document.getElementById('task-view').innerHTML = renderTaskView();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+/* ═══════════════════════════════════════════════════
+   MEMBERS MODAL
+═══════════════════════════════════════════════════ */
+function openMembersModal() {
+  const p = state.currentProject;
+  const isAdmin = p.my_role === 'admin';
+  const members = p.members || [];
+
+  const renderMembers = () => members.map(m => {
+    if (!m.user) return '';
+    const isMe = m.user.id === state.user?.id;
+    const color = avatarColor(m.user.name);
+    return `
+    <div class="member-item">
+      <div class="member-avatar" style="background:${color}20;color:${color}">${m.user.avatar||m.user.name?.slice(0,2).toUpperCase()}</div>
+      <div class="member-info">
+        <div class="member-name">${m.user.name} ${isMe?'<span style="color:var(--text3);font-size:11px">(you)</span>':''}</div>
+        <div class="member-email">${m.user.email}</div>
+      </div>
+      <div class="member-actions">
+        <span class="project-role-badge ${m.role==='admin'?'role-admin':'role-member'}">${m.role}</span>
+        ${isAdmin && !isMe ? `
+          <button class="btn btn-xs btn-ghost" onclick="changeRole('${m.user.id}', '${m.role==='admin'?'member':'admin'}')">${m.role==='admin'?'→ Member':'→ Admin'}</button>
+          <button class="btn btn-xs btn-danger" onclick="removeMember('${m.user.id}')">✕</button>
+        ` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  showModal(`
+  <div class="modal-header">
+    <div class="modal-title">Team Members</div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="member-list" id="member-list">${renderMembers()}</div>
+    ${isAdmin ? `
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+      <div style="font-size:13px;font-weight:600;margin-bottom:12px">Invite Member</div>
+      <div style="display:flex;gap:8px">
+        <input class="form-input" id="invite-email" placeholder="Email address" style="flex:1">
+        <select class="form-input" id="invite-role" style="width:100px">
+          <option value="member">Member</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="invite-btn">Invite</button>
+      </div>
+      <div id="invite-error" class="form-error" style="margin-top:6px"></div>
+    </div>` : ''}
+  </div>`);
+
+  if (isAdmin) {
+    document.getElementById('invite-btn').onclick = async () => {
+      const email = document.getElementById('invite-email').value.trim();
+      const role = document.getElementById('invite-role').value;
+      const errEl = document.getElementById('invite-error');
+      errEl.textContent = '';
+      if (!email) { errEl.textContent = 'Email required'; return; }
+      const btn = document.getElementById('invite-btn');
+      btn.disabled = true; btn.textContent = '…';
+      try {
+        const { member } = await api('POST', `/projects/${p.id}/members`, { email, role });
+        if (member.user) {
+          state.currentProject.members = [...(state.currentProject.members||[]), member];
+          members.push(member);
+          document.getElementById('member-list').innerHTML = renderMembers();
+          document.getElementById('invite-email').value = '';
+          toast(`${member.user.name} added!`, 'success');
+        }
+      } catch(e) {
+        errEl.textContent = e.message;
+      }
+      btn.disabled = false; btn.textContent = 'Invite';
+    };
+    document.getElementById('invite-email').addEventListener('keydown', e => { if (e.key==='Enter') document.getElementById('invite-btn').click(); });
+  }
+}
+
+async function changeRole(userId, newRole) {
+  if (!confirm(`Change role to ${newRole}?`)) return;
+  try {
+    await api('PUT', `/projects/${state.currentProject.id}/members/${userId}`, { role: newRole });
+    const m = state.currentProject.members?.find(m => m.user_id === userId);
+    if (m) m.role = newRole;
+    toast('Role updated', 'success');
+    openMembersModal();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function removeMember(userId) {
+  if (!confirm('Remove this member from the project?')) return;
+  try {
+    await api('DELETE', `/projects/${state.currentProject.id}/members/${userId}`);
+    state.currentProject.members = state.currentProject.members?.filter(m => m.user_id !== userId) || [];
+    toast('Member removed', 'info');
+    openMembersModal();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+/* ═══════════════════════════════════════════════════
+   SVG ICONS
+═══════════════════════════════════════════════════ */
+function icon(name, size = 16) {
+  const icons = {
+    grid: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>`,
+    folder: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`,
+    alert: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+    plus: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+    users: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    check: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>`,
+    edit: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+    logout: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+    calendar: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+    board: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18"/><rect x="10" y="3" width="5" height="12"/><rect x="17" y="3" width="4" height="8"/></svg>`,
+    list: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>`,
+  };
+  return icons[name] || '';
+}
+
+/* ═══════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════ */
+(async function init() {
+  if (state.token) {
+    try {
+      await loadInitialData();
+    } catch(e) {
+      // Token might be expired
+      if (e.status === 401) {
+        state.token = null;
+        state.user = null;
+        localStorage.removeItem('tf_token');
+        localStorage.removeItem('tf_user');
+      }
+    }
+  }
+  render();
+})();
+</script>
+</body>
+</html>
